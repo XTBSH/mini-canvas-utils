@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, lerp, mapRange, randomInt, shuffled, dampFactor } from '../src/utils.js';
+import { clamp, lerp, mapRange, randomInt, shuffled, dampFactor, wrapAngle, angleDelta, turnToward } from '../src/utils.js';
 
 test('clamp bounds the value', () => {
   assert.equal(clamp(5, 0, 10), 5);
@@ -44,4 +44,22 @@ test('dampFactor is frame-rate independent in shape', () => {
   const remaining = (1 - half) * (1 - half);
   assert.ok(Math.abs(1 - remaining - oneStep) < 1e-12);
   assert.throws(() => dampFactor(-1, 0.1), RangeError);
+});
+
+test('wrapAngle normalizes to [-PI, PI)', () => {
+  assert.ok(Math.abs(wrapAngle(Math.PI * 3) + Math.PI) < 1e-12);
+  assert.ok(Math.abs(wrapAngle(0.5) - 0.5) < 1e-12);
+  assert.ok(Math.abs(wrapAngle(-Math.PI * 2.5) + Math.PI / 2) < 1e-12);
+});
+
+test('angleDelta takes the shortest way around', () => {
+  assert.ok(Math.abs(angleDelta(3.0, -3.0) - (Math.PI * 2 - 6)) < 1e-12);
+  assert.ok(Math.abs(angleDelta(0, Math.PI / 2) - Math.PI / 2) < 1e-12);
+});
+
+test('turnToward caps the step and lands on target', () => {
+  assert.ok(Math.abs(turnToward(0, Math.PI / 2, 0.1) - 0.1) < 1e-12);
+  assert.ok(Math.abs(turnToward(0, 0.05, 0.1) - 0.05) < 1e-12);
+  assert.ok(Math.abs(turnToward(3.1, -3.1, 10) + 3.1) < 1e-12);
+  assert.throws(() => turnToward(0, 1, -1), RangeError);
 });

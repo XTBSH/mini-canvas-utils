@@ -41,3 +41,22 @@ export function dampFactor(rate, dtSeconds) {
   if (rate < 0 || dtSeconds < 0) throw new RangeError('dampFactor: negative input');
   return 1 - Math.exp(-rate * dtSeconds);
 }
+
+// Wrap an angle to [-PI, PI) so heading math never drifts.
+export function wrapAngle(angle) {
+  const twoPi = Math.PI * 2;
+  return ((angle + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+}
+
+// Shortest signed turn from one heading to another, in [-PI, PI).
+export function angleDelta(from, to) {
+  return wrapAngle(to - from);
+}
+
+// Turn a heading toward a target by at most maxStep radians,
+// taking the shortest way around. Use for smooth character turning.
+export function turnToward(current, target, maxStep) {
+  if (maxStep < 0) throw new RangeError('turnToward: maxStep must be >= 0');
+  const delta = angleDelta(current, target);
+  return wrapAngle(current + clamp(delta, -maxStep, maxStep));
+}
